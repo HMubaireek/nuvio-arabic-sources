@@ -1,10 +1,12 @@
-// Daily self-repair (run by .github/workflows/refresh.yml): find the current address of each enabled source
-// and switch to it, but ONLY after it returned playable streams. Needs no AI and no secrets.
+// Daily self-repair (run by .github/workflows/refresh.yml): when an enabled source returns no streams, find its
+// current address and ADD it to the source's list, but ONLY after it returned playable streams. Needs no AI and no secrets.
 //   node scripts/refresh.js            -> check, edit src/sources, bump versions (the workflow builds + commits)
 //   node scripts/refresh.js --dry      -> report only
 //
-// Runs abroad (GitHub's servers), so it cannot see what the user's ISP blocks. Therefore it never disables a
-// source and never re-enables one: those two decisions are made on the user's own connection (npm run health).
+// Runs abroad (GitHub's servers), so it cannot see what the user's ISP blocks. A source that is
+// broken from here may be fine at home (TopCinema serves other addresses abroad). Therefore it never replaces or
+// reorders addresses, and never disables or re-enables a source: that is decided at home (npm run health). The
+// plugin tries addresses in order, so an added one is used only when the earlier ones fail.
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
@@ -73,8 +75,6 @@ const bump = (v) => v.replace(/(\d+)$/, (n) => +n + 1);
 
 async function check(src) {
   const row = { id: src.id, now: src.bases[0], pass: await streams(src.id), change: null, note: "" };
-  // Leave a working source alone: sites send visitors abroad to other addresses than visitors in Saudi Arabia
-  // (TopCinema: topcineema.cc there, web7.topcinema.fan at home), and the plugin follows redirects by itself.
   if (!BRAND[src.id] || row.pass[0]) return row;
   const landed = await Promise.all(src.bases.map(landsOn));
   let candidates = landed.filter((l) => l.status === 200 && BRAND[src.id].test(l.origin)).map((l) => l.origin);
@@ -83,7 +83,7 @@ async function check(src) {
     const seen = await Promise.all((await fromRepos(src.id)).map(landsOn));
     candidates = seen.filter((l) => l.status === 200 && BRAND[src.id].test(l.origin)).map((l) => l.origin);
   }
-  for (const c of [...new Set(candidates)].filter((x) => x !== src.bases[0]).slice(0, 3)) {
+  for (const c of [...new Set(candidates)].filter((x) => !src.bases.includes(x)).slice(0, 3)) {
     const p = await streams(src.id, c);
     if (p[0] > 0) { row.change = c; row.pass = p; break; }
   }
@@ -96,7 +96,7 @@ async function check(src) {
   const changed = rows.filter((r) => r.change);
 
   const md = ["| Source | Address | Playable titles | Result |", "|---|---|---|---|"];
-  for (const r of rows) md.push(`| ${r.id} | ${r.change || r.now} | ${r.pass.join("/")} | ${r.change ? `moved from ${r.now}` : r.pass[0] ? "ok" : `no streams from here (${r.note || "-"})`} |`);
+  for (const r of rows) md.push(`| ${r.id} | ${r.change || r.now} | ${r.pass.join("/")} | ${r.change ? `added after ${r.now}` : r.pass[0] ? "ok" : `no streams from here (${r.note || "-"})`} |`);
   for (const s of SOURCES.filter((x) => x.enabled === false)) md.push(`| ${s.id} | ${(s.movedTo || ["-"])[0]} | - | disabled: blocked on the user's network |`);
   console.log(md.join("\n"));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
@@ -105,7 +105,7 @@ async function check(src) {
     for (const r of changed) {
       const file = path.join(ROOT, "src", "sources", r.id + ".js");
       const src = active.find((s) => s.id === r.id);
-      const bases = [r.change].concat(src.bases.filter((b) => b !== r.change)).slice(0, 4);
+      const bases = src.bases.slice(0, 5).concat(r.change); // the newest proven address is always kept
       const text = fs.readFileSync(file, "utf8");
       const next = text.replace(/^  bases: \[[^\]]*\]/m, () => "  bases: " + JSON.stringify(bases).replace(/","/g, '", "'));
       if (next === text) throw new Error(`could not update ${file}`);
@@ -117,7 +117,7 @@ async function check(src) {
     const versions = [[manifest, `"version": "${m.version}"`, `"version": "${bump(m.version)}"`], [manifest, `"version": "${hub.version}"`, `"version": "${bump(hub.version)}"`],
       [path.join(ROOT, "package.json"), `"version": "${require("../package.json").version}"`, `"version": "${bump(m.version)}"`]];
     for (const [f, a, b] of versions) fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(a, b));
-    const message = `Arab Hub ${bump(hub.version)}: ${changed.map((r) => `${r.id} moved to ${r.change.replace("https://", "")}`).join(", ")}`;
+    const message = `Arab Hub ${bump(hub.version)}: ${changed.map((r) => `${r.id} also at ${r.change.replace("https://", "")}`).join(", ")}`;
     console.log("\n" + message);
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `message=${message}\n`);
   }
