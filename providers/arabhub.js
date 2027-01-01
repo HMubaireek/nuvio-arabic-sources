@@ -465,7 +465,17 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
             if (pastDeadline())
               break;
             try {
-              const r = yield request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+              let r = yield request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+              let moved = originOf(r.url);
+              if (r.status === 403 && path !== "/" && cfg.sameSite) {
+                try {
+                  moved = originOf((yield request(base + "/", { retries: 0 })).url);
+                } catch (e) {
+                }
+              }
+              if (moved && moved !== base && (!cfg.sameSite || cfg.sameSite.test(moved)) && (o.method === "POST" || !r.ok)) {
+                r = yield request(moved + path, Object.assign({}, o, { referer: moved + "/" }));
+              }
               const real = !mk || mk.test(r.text);
               if (r.ok && real) {
                 const fin = originOf(r.url);
@@ -1328,7 +1338,7 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "faselhd",
       name: "FaselHD",
       types: ["movie", "tv"],
-      bases: ["https://web112518x.faselhdx.one", "https://web11612x.faselhdx.one"],
+      bases: ["https://web116x.faselhdx.one", "https://web112518x.faselhdx.one"],
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "FaselHD", bases: this.bases, marker: MARKER, sameSite: /fasel/i, log: ctx.log });
@@ -1748,7 +1758,7 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "topcinema",
       name: "TopCinema",
       types: ["movie", "tv"],
-      bases: ["https://web6.topcinema.fan", "https://topcinema.cam", "https://topcinema.ink", "https://topcinema.film"],
+      bases: ["https://web7.topcinema.fan", "https://topcinema.cam", "https://topcinema.ink", "https://topcinema.film"],
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "TopCinema", bases: this.bases, marker: /movies2023|topcinema/i, sameSite: /topcinema/i, log: ctx.log });
@@ -1854,7 +1864,10 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "arabseed",
       name: "ArabSeed",
       types: ["movie", "tv"],
-      bases: ["https://m.myseed.tv", "https://m.arabseed.top", "https://m.asd.watch", "https://arabseed.fyi"],
+      // disabled 2027-01-01: ArabSeed moved to myseed.sbs (arabseed.fit guide, old mirrors redirect there), which
+      // SAIP blocks on the user's network. To re-enable: fill `bases` and delete `enabled: false`.
+      enabled: false,
+      bases: [],
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "ArabSeed", bases: this.bases, marker: /ArabSeed|عرب سيد/i, sameSite: /asd|seed/i, log: ctx.log });
@@ -2017,7 +2030,7 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "3isk",
       name: "3isk",
       types: ["tv"],
-      bases: ["https://ww4.3ick.club", "https://3esk.onl", "https://3iskk.xyz"],
+      bases: ["https://3isko.com", "https://3esk.onl", "https://ww4.3ick.club"],
       applies: (info) => info.isTurkish || info.lang === "ar" || info.lang === "tr",
       links(ctx) {
         return __async(this, null, function* () {
@@ -2099,7 +2112,10 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "laroza",
       name: "Laroza",
       types: ["movie", "tv"],
-      bases: ["https://laroza-tv.lat"],
+      // disabled 2027-01-01: Laroza moved to larooza.net (every old domain redirects there), which SAIP blocks on
+      // the user's network. To re-enable: put the working domain in `bases` and delete `enabled: false`.
+      enabled: false,
+      bases: [],
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "Laroza", bases: this.bases, marker: /لاروزا|laroza/i, sameSite: /laroza/i, log: ctx.log });
@@ -2165,7 +2181,7 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
     const { episodeOf } = __req2(8);
     const { uniqBy, pathKey } = __req2(9);
     const { rankAnime, pickEntry, animeQueries } = __req2(17);
-    const LANDINGS = ["https://anime4up.bond"];
+    const LANDINGS = ["https://animee4up.com", "https://anime4up.bond"];
     function discover(log) {
       return __async(this, null, function* () {
         for (const l of LANDINGS) {
@@ -2186,7 +2202,7 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       id: "anime4up",
       name: "Anime4up",
       types: ["movie", "tv"],
-      bases: ["https://4t.mcx8gh7.shop", "https://4f.gnli129.shop", "https://w1.anime4up.rest"],
+      bases: ["https://4a.zud8ehy.shop"],
       applies: (info) => info.isAnime,
       links(ctx) {
         return __async(this, null, function* () {

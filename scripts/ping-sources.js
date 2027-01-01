@@ -10,7 +10,8 @@ const { execFile } = require("child_process");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const SRC = path.join(__dirname, "..", "src", "sources");
 const PARKED = /abovedomains|forsale|sedo\.com|parkingcrew|bodis\.com|domain is for sale|alliance4creativity|website has been stopped|CodeIgniter|junclikrmedi|junimedclk|plarclck|toplakehorizon/i;
-const CF = /cf-chl|challenge-platform|Just a moment\.\.\./i;
+// "challenge-platform" alone is only Cloudflare's beacon, present on normal pages too
+const CF = /cf-chl|Just a moment\.\.\./i;
 const APIS = [
   ["TorBox API", "https://api.torbox.app/v1/api/user/me"],
   ["TMDB API", "https://api.themoviedb.org/3/configuration"],

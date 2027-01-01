@@ -26,7 +26,10 @@ module.exports = {
   id: "arabseed",
   name: "ArabSeed",
   types: ["movie", "tv"],
-  bases: ["https://m.myseed.tv", "https://m.arabseed.top", "https://m.asd.watch", "https://arabseed.fyi"],
+  // disabled 2027-01-01: ArabSeed moved to myseed.sbs (arabseed.fit guide, old mirrors redirect there), which
+  // SAIP blocks on the user's network. To re-enable: fill `bases` and delete `enabled: false`.
+  enabled: false,
+  bases: [],
 
   async links(ctx) {
     const site = mirrorSite({ name: "ArabSeed", bases: this.bases, marker: /ArabSeed|عرب سيد/i, sameSite: /asd|seed/i, log: ctx.log });

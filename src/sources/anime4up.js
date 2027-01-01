@@ -9,7 +9,7 @@ const { episodeOf } = require("../lib/match");
 const { uniqBy, pathKey } = require("../lib/common");
 const { rankAnime, pickEntry, animeQueries } = require("../lib/anime");
 
-const LANDINGS = ["https://anime4up.bond"];
+const LANDINGS = ["https://animee4up.com", "https://anime4up.bond"];
 
 // the landing page links the current domain
 async function discover(log) {
@@ -30,7 +30,7 @@ module.exports = {
   id: "anime4up",
   name: "Anime4up",
   types: ["movie", "tv"],
-  bases: ["https://4t.mcx8gh7.shop", "https://4f.gnli129.shop", "https://w1.anime4up.rest"],
+  bases: ["https://4a.zud8ehy.shop"],
   applies: (info) => info.isAnime,
 
   async links(ctx) {

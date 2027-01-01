@@ -188,7 +188,18 @@ function mirrorSite(cfg) {
     for (const base of order()) {
       if (pastDeadline()) break;
       try {
-        const r = await request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+        let r = await request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+        // The site rotated to a new host and this mirror only redirects. A redirected POST arrives as an
+        // empty GET (TopCinema) and a redirected search can be refused (FaselHD 403): ask the new host itself.
+        let moved = originOf(r.url);
+        // FaselHD's retired hosts send searches to a hub that refuses them (403), but "/" still redirects
+        // to the current host
+        if (r.status === 403 && path !== "/" && cfg.sameSite) {
+          try { moved = originOf((await request(base + "/", { retries: 0 })).url); } catch (e) {}
+        }
+        if (moved && moved !== base && (!cfg.sameSite || cfg.sameSite.test(moved)) && (o.method === "POST" || !r.ok)) {
+          r = await request(moved + path, Object.assign({}, o, { referer: moved + "/" }));
+        }
         const real = !mk || mk.test(r.text);
         if (r.ok && real) {
           const fin = originOf(r.url);

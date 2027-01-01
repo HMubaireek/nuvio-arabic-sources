@@ -13,7 +13,7 @@ module.exports = {
   id: "3isk",
   name: "3isk",
   types: ["tv"],
-  bases: ["https://ww4.3ick.club", "https://3esk.onl", "https://3iskk.xyz"],
+  bases: ["https://3isko.com", "https://3esk.onl", "https://ww4.3ick.club"],
   applies: (info) => info.isTurkish || info.lang === "ar" || info.lang === "tr",
 
   async links(ctx) {

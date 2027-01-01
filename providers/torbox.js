@@ -370,6 +370,7 @@ ${R.baseName(m.path)}`,
       const m = ORIGIN_RE.exec(String(u || ""));
       return m ? m[2].toLowerCase() : "";
     };
+    const FRONTS = { "m.myseed.tv": "myseed.tv" };
     function absUrl(src, base) {
       const s = String(src || "").trim().replace(/\\\//g, "/");
       if (!s)
@@ -445,6 +446,11 @@ ${R.baseName(m.path)}`,
         }
         const tries = (HAS_TIMERS ? o.retries == null ? 1 : o.retries : 0) + 1;
         const host = hostOf(url);
+        let wire = url;
+        if (FRONTS[host]) {
+          headers.Host = host;
+          wire = String(url).replace(ORIGIN_RE, (m, proto) => `${proto}//${FRONTS[host]}`);
+        }
         if (deadHosts[host])
           throw new Error(`${host} unreachable (earlier failure)`);
         let lastErr = null;
@@ -452,7 +458,7 @@ ${R.baseName(m.path)}`,
           if (pastDeadline())
             throw lastErr || new Error("time budget used up");
           try {
-            const res = yield withTimeout(fetch(safeUrl(url), { method: o.method || (body ? "POST" : "GET"), headers, body }), o.timeout || 12e3, host);
+            const res = yield withTimeout(fetch(safeUrl(wire), { method: o.method || (body ? "POST" : "GET"), headers, body }), o.timeout || 12e3, host);
             if (!res || !res.status)
               throw new Error(`network error (status 0) ${host}`);
             if (o.jar)
@@ -464,7 +470,8 @@ ${R.baseName(m.path)}`,
             }
             const text = yield withTimeout(res.text(), o.timeout || 12e3, hostOf(url));
             tick();
-            return { ok: res.status >= 200 && res.status < 400, status: res.status, url: res.url || url, text: String(text || ""), headers: res.headers };
+            const finalUrl = !res.url ? url : wire !== url && hostOf(res.url) === FRONTS[host] ? String(res.url).replace(ORIGIN_RE, (m, proto) => `${proto}//${host}`) : res.url;
+            return { ok: res.status >= 200 && res.status < 400, status: res.status, url: finalUrl, text: String(text || ""), headers: res.headers };
           } catch (e) {
             lastErr = e;
             tick();
@@ -506,7 +513,17 @@ ${R.baseName(m.path)}`,
             if (pastDeadline())
               break;
             try {
-              const r = yield request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+              let r = yield request(base + path, Object.assign({}, o, { referer: o.referer || base + "/" }));
+              let moved = originOf(r.url);
+              if (r.status === 403 && path !== "/" && cfg.sameSite) {
+                try {
+                  moved = originOf((yield request(base + "/", { retries: 0 })).url);
+                } catch (e) {
+                }
+              }
+              if (moved && moved !== base && (!cfg.sameSite || cfg.sameSite.test(moved)) && (o.method === "POST" || !r.ok)) {
+                r = yield request(moved + path, Object.assign({}, o, { referer: moved + "/" }));
+              }
               const real = !mk || mk.test(r.text);
               if (r.ok && real) {
                 const fin = originOf(r.url);

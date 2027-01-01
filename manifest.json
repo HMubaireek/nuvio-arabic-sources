@@ -1,18 +1,18 @@
 {
   "name": "Arab Hub",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "scrapers": [
     {
       "id": "arabhub",
       "name": "Arab Hub",
-      "description": "Arabic movies, series & anime in one scraper: FaselHD, TopCinema, ArabSeed, Laroza, 3isk, Anime4up, WitAnime with domain fallbacks (m3u8/mp4, 360p-1080p, ~20-35s)",
-      "version": "1.0.7",
+      "description": "Arabic movies, series & anime in one scraper: FaselHD, TopCinema, 3isk, Anime4up, WitAnime with domain fallbacks (m3u8/mp4, 360p-1080p, ~20-35s)",
+      "version": "1.0.8",
       "author": "HMubaireek",
       "supportedTypes": ["movie", "tv"],
       "filename": "providers/arabhub.js",
       "enabled": true,
       "formats": ["m3u8", "mp4"],
-      "logo": "https://www.google.com/s2/favicons?domain=arabseed.top&sz=256",
+      "logo": "https://www.google.com/s2/favicons?domain=topcinema.fan&sz=256",
       "contentLanguage": ["ar", "en"]
     }
   ]
