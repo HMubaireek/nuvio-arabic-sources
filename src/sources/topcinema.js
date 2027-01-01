@@ -14,7 +14,7 @@ module.exports = {
   id: "topcinema",
   name: "TopCinema",
   types: ["movie", "tv"],
-  bases: ["https://topcineema.cc", "https://web7.topcinema.fan", "https://topcinema.cam", "https://topcinema.ink"],
+  bases: ["https://web7.topcinema.fan", "https://topcinema.cam", "https://topcineema.cc", "https://topcinema.ink"],
 
   async links(ctx) {
     const site = mirrorSite({ name: "TopCinema", bases: this.bases, marker: /movies2023|topcinema/i, sameSite: /topcinema/i, log: ctx.log });

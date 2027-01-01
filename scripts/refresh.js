@@ -73,17 +73,19 @@ const bump = (v) => v.replace(/(\d+)$/, (n) => +n + 1);
 
 async function check(src) {
   const row = { id: src.id, now: src.bases[0], pass: await streams(src.id), change: null, note: "" };
-  if (!BRAND[src.id]) return row;
+  // Leave a working source alone: sites send visitors abroad to other addresses than visitors in Saudi Arabia
+  // (TopCinema: topcineema.cc there, web7.topcinema.fan at home), and the plugin follows redirects by itself.
+  if (!BRAND[src.id] || row.pass[0]) return row;
   const landed = await Promise.all(src.bases.map(landsOn));
   let candidates = landed.filter((l) => l.status === 200 && BRAND[src.id].test(l.origin)).map((l) => l.origin);
   row.note = landed.map((l) => l.status || l.why).join("/");
-  if (!candidates.length && !row.pass[0]) {
+  if (!candidates.length) {
     const seen = await Promise.all((await fromRepos(src.id)).map(landsOn));
     candidates = seen.filter((l) => l.status === 200 && BRAND[src.id].test(l.origin)).map((l) => l.origin);
   }
   for (const c of [...new Set(candidates)].filter((x) => x !== src.bases[0]).slice(0, 3)) {
     const p = await streams(src.id, c);
-    if (p[0] > 0 && p[0] >= row.pass[0]) { row.change = c; row.pass = p; break; }
+    if (p[0] > 0) { row.change = c; row.pass = p; break; }
   }
   return row;
 }

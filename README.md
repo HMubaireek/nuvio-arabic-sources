@@ -148,8 +148,9 @@ npm run build            # bundle src/ -> providers/arabhub.js (the file Nuvio l
 ### Daily refresh (GitHub Actions)
 
 `.github/workflows/refresh.yml` runs `scripts/refresh.js` every day at about 06:17 Riyadh time (or from the Actions tab →
-Refresh sources → Run workflow). It tests each enabled source, follows a site that moved, and publishes a new version
-only when the new address returned playable streams. It runs outside Saudi Arabia and can't see what the ISP blocks, so it
+Refresh sources → Run workflow). It tests each enabled source. When one has stopped returning streams, it looks for the new address and publishes a
+new version only if that address returned playable streams. On 2027-01-01 only TopCinema and WitAnime returned streams to
+GitHub's servers; FaselHD (429), 3isk and Anime4up did not, so check those three with `npm run health` at home. It runs outside Saudi Arabia and can't see what the ISP blocks, so it
 never disables or re-enables a source: use `npm run health` on the home connection for that.
 
 ### Adding / re-enabling a source
