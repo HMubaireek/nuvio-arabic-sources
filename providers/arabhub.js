@@ -961,6 +961,8 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       // Re-enable by deleting this line; `node tests/live.js akwam` still runs it on demand.
       enabled: false,
       types: ["movie", "tv"],
+      movedTo: ["https://akwam.ss", "https://akwam.it"],
+      // retried by `npm run health`
       bases: [],
       // every known domain is dead (2026-11-25): find new ones, then re-enable
       links(ctx) {
@@ -1868,6 +1870,8 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       // SAIP blocks on the user's network. To re-enable: fill `bases` and delete `enabled: false`.
       enabled: false,
       bases: [],
+      movedTo: ["https://myseed.sbs", "https://m.myseed.sbs"],
+      // retried by `npm run health`
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "ArabSeed", bases: this.bases, marker: /ArabSeed|عرب سيد/i, sameSite: /asd|seed/i, log: ctx.log });
@@ -2116,6 +2120,8 @@ ${quality} \xB7 ${r.host || src.name}${r.label ? " \xB7 " + r.label : ""}`,
       // the user's network. To re-enable: put the working domain in `bases` and delete `enabled: false`.
       enabled: false,
       bases: [],
+      movedTo: ["https://larooza.net"],
+      // retried by `npm run health`
       links(ctx) {
         return __async(this, null, function* () {
           const site = mirrorSite({ name: "Laroza", bases: this.bases, marker: /لاروزا|laroza/i, sameSite: /laroza/i, log: ctx.log });

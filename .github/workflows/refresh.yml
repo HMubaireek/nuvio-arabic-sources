@@ -1,0 +1,42 @@
+# Once a day: test every enabled source, follow sites that moved, publish the fixed plugin.
+# See scripts/refresh.js for what it may and may not change.
+name: Refresh sources
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 06:17 in Riyadh
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - id: refresh
+        run: node scripts/refresh.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build, test and publish
+        if: steps.refresh.outputs.message != ''
+        env:
+          MESSAGE: ${{ steps.refresh.outputs.message }}
+        run: |
+          npm run build
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/sources manifest.json package.json providers
+          git commit -m "$MESSAGE"
+          git push

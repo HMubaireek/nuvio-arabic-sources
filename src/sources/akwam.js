@@ -44,6 +44,7 @@ module.exports = {
   // Re-enable by deleting this line; `node tests/live.js akwam` still runs it on demand.
   enabled: false,
   types: ["movie", "tv"],
+  movedTo: ["https://akwam.ss", "https://akwam.it"], // retried by `npm run health`
   bases: [], // every known domain is dead (2026-11-25): find new ones, then re-enable
 
   async links(ctx) {

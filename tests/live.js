@@ -3,7 +3,7 @@
 //   node tests/live.js topcinema akwam -> only those sources
 //   node tests/live.js --hub           -> full aggregator on a few titles
 // A case passes when at least one returned URL actually answers (m3u8 -> #EXTM3U, mp4 -> video bytes).
-if (typeof fetch === "undefined") global.fetch = require("./fetch-sni");
+global.fetch = require("./fetch-sni"); // always node-fetch: the checks below need its stream body, also on Node 18+
 const { getStreams, SOURCES } = require("../src/index");
 const CASES = require("./cases");
 
@@ -65,11 +65,22 @@ async function runCase(srcIds, c) {
   for (const id of ids) {
     const src = SOURCES.find((s) => s.id === id);
     if (!src) { realLog(`unknown source ${id}`); continue; }
+    if (process.env.ARABHUB_BASES) src.bases = process.env.ARABHUB_BASES.split(","); // scripts/health.js: try another address
     const cases = (CASES[id] || CASES.default).filter((c) => src.types.indexOf(c.type) >= 0);
     realLog(`== ${src.name} (${id})`);
     let pass = 0;
-    for (const c of cases) if (await runCase([id], c)) pass++;
-    results[id] = `${pass}/${cases.length}`;
+    // health.js / refresh.js only need to know whether a source works: stop after ENOUGH passes, or after
+    // GIVEUP misses in a row. Unset (npm run test:live) runs every case.
+    const enough = +process.env.ARABHUB_ENOUGH || Infinity;
+    const giveUp = +process.env.ARABHUB_GIVEUP || Infinity;
+    let tried = 0;
+    let misses = 0;
+    for (const c of cases) {
+      tried++;
+      if (await runCase([id], c)) { pass++; misses = 0; } else misses++;
+      if (pass >= enough || misses >= giveUp) break;
+    }
+    results[id] = `${pass}/${tried}`;
   }
   realLog("\nsummary: " + Object.keys(results).map((k) => `${k} ${results[k]}`).join(" | "));
 })();

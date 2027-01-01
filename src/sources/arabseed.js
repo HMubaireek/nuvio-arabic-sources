@@ -30,6 +30,7 @@ module.exports = {
   // SAIP blocks on the user's network. To re-enable: fill `bases` and delete `enabled: false`.
   enabled: false,
   bases: [],
+  movedTo: ["https://myseed.sbs", "https://m.myseed.sbs"], // retried by `npm run health`
 
   async links(ctx) {
     const site = mirrorSite({ name: "ArabSeed", bases: this.bases, marker: /ArabSeed|عرب سيد/i, sameSite: /asd|seed/i, log: ctx.log });

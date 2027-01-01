@@ -58,7 +58,8 @@ URL answers with HLS (`#EXTM3U`) or video bytes.
 | **FaselHD** | `web116x.faselhdx.one` (2027-01-01) | foreign movies & series, anime, Asian | 7/7 pass | Its player builds the quality list with javascript-obfuscator'd JS. `src/lib/deobf.js` decodes that statically (string array, rotation, base64, wrapper offsets) without evaluating any site code, giving 1080p/720p/360p + auto HLS. The stream URLs are bound to the viewer's IP, which is fine because the plugin runs on the playing device. The site rate-limits bursts (HTTP 429), so the client backs off and retries. The domain rotates (`web<N>x.faselhdx.*`); update `bases` in `src/sources/faselhd.js` when it moves. |
 | **Laroza** (disabled) | moved to `larooza.net`, blocked by SAIP here (2027-01-01) | Arabic & Turkish series, Arabic/foreign movies | 6/6 pass | `search.php` → `video.php` (season tabs + episodes) → `play.php` → `li[data-embed-url]`. Only okhd (480p) resolves here: vk / film77 / vidoba are SNI-blocked on this ISP and vidspeed's origin is down. On an unfiltered network more hosts will resolve. |
 | **TopCinema** | `web7.topcinema.fan` (2027-01-01; via topcinema.cam/.fan/.ink/.film, topcinemaa.co) | foreign movies & series | 3/5 pass | The 2 misses (The Dark Knight, The Last of Us) aren't in its catalogue. Hosts: vidtube 1080p, streamwish 720p, uqload, updown. |
-| **ArabSeed** (disabled) | moved to `myseed.sbs`, blocked by SAIP here (2027-01-01) | Arabic + foreign + Turkish | 5/6 pass | This ISP resets TLS for `m.myseed.tv` by SNI (plain http gets the SAIP block page), but not for the apex `myseed.tv` on the same Cloudflare zone. `FRONTS` in `src/lib/http.js` sends those requests to `myseed.tv` with `Host: m.myseed.tv`, which Android's OkHttp allows (SNI follows the URL, not the Host header; the Node tests mimic that in `tests/fetch-sni.js`). The streams themselves come from `*.cdn.makeup` and need no fronting. The dead case and the other misses are CDN nodes `h2strx10dn` (403) and `cdn64c` (404). The other nodes play. If the apex gets blocked too, `npm run probe arabseed` lists the alternatives. |
+| **ArabSeed** (disabled) | moved to `myseed.sbs`, blocked by SAIP here (2027-01-01) | Arabic + foreign + Turkish | 5/6 pass | This ISP resets TLS for `m.myseed.tv` by SNI (plain http gets the SAIP block page), but not for the apex `myseed.tv` on the same Cloudflare zone. `FRONTS` in `src/lib/http.js` sends those requests to `myseed.tv` with `Host: m.myseed.tv`, which Android's OkHttp allows (SNI follows the URL, not the Host header; the Node tests mimic that in `tests/fetch-sni.js`). The streams themselves come from `*.cdn.makeup` and need no fronting. The dead case and the other misses are CDN nodes `h2strx10dn` (403) and `cdn64c` (404). The other nodes play. If the apex gets blocked too, `npm run health           # do the sources still return playable streams? (also retries disabled ones)
+npm run probe arabseed` lists the alternatives. |
 | **3isk** | `3isko.com` (2027-01-01; 3esk.onl redirects there) | Turkish series, subbed + dubbed | 3/3 pass | Kuruluş Osman S1E1 / S5E3, Diriliş Ertuğrul S1E2 |
 | **Anime4up** | rotating, `4a.zud8ehy.shop` on 2027-01-01 (discovered from animee4up.com / anime4up.bond) | anime | 4/5 pass | Its own 1080p HLS players. The miss: the site only has Solo Leveling Season 2. |
 | **WitAnime** | `witanime.onl` | anime | 2/5 pass | Many older episodes' host files are deleted (uqload "file expired", ok.ru blocked), and Solo Leveling S1 isn't listed. Kept because what it returns plays. |
@@ -143,6 +144,13 @@ npm run build            # bundle src/ -> providers/arabhub.js (the file Nuvio l
 
 `providers/arabhub.js` is generated. Edit `src/`, then rebuild. The bundle has no dependencies. It needs only the
 `fetch` that Nuvio provides, and avoids `URL`, `AbortController`, `atob`/`Buffer` and `redirect: "manual"`.
+
+### Daily refresh (GitHub Actions)
+
+`.github/workflows/refresh.yml` runs `scripts/refresh.js` every day at about 06:17 Riyadh time (or from the Actions tab →
+Refresh sources → Run workflow). It tests each enabled source, follows a site that moved, and publishes a new version
+only when the new address returned playable streams. It runs outside Saudi Arabia and can't see what the ISP blocks, so it
+never disables or re-enables a source: use `npm run health` on the home connection for that.
 
 ### Adding / re-enabling a source
 

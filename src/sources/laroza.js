@@ -18,6 +18,7 @@ module.exports = {
   // the user's network. To re-enable: put the working domain in `bases` and delete `enabled: false`.
   enabled: false,
   bases: [],
+  movedTo: ["https://larooza.net"], // retried by `npm run health`
 
   async links(ctx) {
     const site = mirrorSite({ name: "Laroza", bases: this.bases, marker: /لاروزا|laroza/i, sameSite: /laroza/i, log: ctx.log });
